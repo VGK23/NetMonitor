@@ -113,7 +113,7 @@ Các lỗi mình đã gặp khi dựng dự án (Docker, xung đột phiên bả
 
 ## Nhật ký học
 
-Ghi chép từng ngày nằm trong thư mục [docs](docs):
+Ghi chép từng ngày nằm trong thư mục [docs]:
 
 - [Ngày 1: dựng khung dự án](ngay-01.docx)
 
