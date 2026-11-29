@@ -98,7 +98,7 @@ Mở `http://localhost:<port>/swagger` để thử API. Cổng xem ở dòng `No
 
 ### Gặp lỗi?
 
-Các lỗi mình đã gặp khi dựng dự án (Docker, xung đột phiên bản package, chuỗi kết nối rỗng...) kèm cách sửa nằm trong [ghi chép Ngày 1](docs/ngay-01.docx).
+Các lỗi mình đã gặp khi dựng dự án (Docker, xung đột phiên bản package, chuỗi kết nối rỗng...) kèm cách sửa nằm trong [ghi chép Ngày 1](ngay-01.docx).
 
 ## Lộ trình
 
@@ -115,7 +115,7 @@ Các lỗi mình đã gặp khi dựng dự án (Docker, xung đột phiên bả
 
 Ghi chép từng ngày nằm trong thư mục [docs](docs):
 
-- [Ngày 1: dựng khung dự án](docs/ngay-01.docx)
+- [Ngày 1: dựng khung dự án](ngay-01.docx)
 
 ## Tác giả
 
