@@ -22,7 +22,7 @@ public class AppDbContext : DbContext
         b.Entity<Device>(e =>
         {
             e.Property(x => x.Name).HasMaxLength(100).IsRequired();
-            e.Property(x => x.IdAddress).HasMaxLength(45).IsRequired();
+            e.Property(x => x.IpAddress).HasMaxLength(45).IsRequired();
             e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20); 
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
             e.HasOne(x => x.Group).WithMany(g => g.Devices).HasForeignKey(x => x.GroupId).OnDelete(DeleteBehavior.SetNull);
@@ -44,9 +44,9 @@ public class AppDbContext : DbContext
         b.Entity<DeviceGroup>().HasData(new DeviceGroup {Id = 1, Name = "Phòng server"});
 
         b.Entity<Device>().HasData(
-            new Device {Id = 1, Name = "Router chính", IdAddress = "192.168.1.1", Type = DeviceType.Router, GroupId = 1, Location = "Tầng 1"},
-            new Device {Id = 2, Name = "Switch tầng 1", IdAddress = "192.168.1.2", Type = DeviceType.Switch, GroupId = 1, Location = "Tầng 1"},
-            new Device {Id = 3, Name = "Web Server", IdAddress = "192.168.1.10", Port = 80, Type = DeviceType.Server, GroupId = 1, Location = "Phòng Server"}
+            new Device {Id = 1, Name = "Router chính", IpAddress = "192.168.1.1", Type = DeviceType.Router, GroupId = 1, Location = "Tầng 1"},
+            new Device {Id = 2, Name = "Switch tầng 1", IpAddress = "192.168.1.2", Type = DeviceType.Switch, GroupId = 1, Location = "Tầng 1"},
+            new Device {Id = 3, Name = "Web Server", IpAddress = "192.168.1.10", Port = 80, Type = DeviceType.Server, GroupId = 1, Location = "Phòng Server"}
             );
     }
 }

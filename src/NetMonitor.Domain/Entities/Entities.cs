@@ -14,7 +14,7 @@ public class Device
 {
     public int Id {get; set;}
     public string Name {get; set;} = default!;
-    public string IdAddress {get; set;} = default!;
+    public string IpAddress {get; set;} = default!;
     public int? Port {get; set;} //null = chỉ ping ICMP
     public DeviceType Type {get; set;}
     public string? Location {get; set;}
