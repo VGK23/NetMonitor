@@ -63,7 +63,7 @@ namespace NetMonitor.Infrastructure.Migrations
                     b.Property<int?>("GroupId")
                         .HasColumnType("int");
 
-                    b.Property<string>("IdAddress")
+                    b.Property<string>("IpAddress")
                         .IsRequired()
                         .HasMaxLength(45)
                         .HasColumnType("nvarchar(45)");
@@ -106,7 +106,7 @@ namespace NetMonitor.Infrastructure.Migrations
                         {
                             Id = 1,
                             GroupId = 1,
-                            IdAddress = "192.168.1.1",
+                            IpAddress = "192.168.1.1",
                             IsActive = true,
                             Location = "Tầng 1",
                             Name = "Router chính",
@@ -117,7 +117,7 @@ namespace NetMonitor.Infrastructure.Migrations
                         {
                             Id = 2,
                             GroupId = 1,
-                            IdAddress = "192.168.1.2",
+                            IpAddress = "192.168.1.2",
                             IsActive = true,
                             Location = "Tầng 1",
                             Name = "Switch tầng 1",
@@ -128,7 +128,7 @@ namespace NetMonitor.Infrastructure.Migrations
                         {
                             Id = 3,
                             GroupId = 1,
-                            IdAddress = "192.168.1.10",
+                            IpAddress = "192.168.1.10",
                             IsActive = true,
                             Location = "Phòng Server",
                             Name = "Web Server",
@@ -156,7 +156,7 @@ namespace NetMonitor.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("DeviceGroup");
+                    b.ToTable("DeviceGroups");
 
                     b.HasData(
                         new
