@@ -12,6 +12,13 @@ Mình làm dự án này để tự học backend .NET và tận dụng kiến t
 - 4 bảng trong SQL Server: DeviceGroup, Device, CheckLog, User
 - Migration tạo database và dữ liệu mẫu (1 nhóm, 3 thiết bị)
 - Swagger để xem và thử API
+- CRUD thiết bị qua '/api/devices':
+    - Xem danh sách có phân trang kèm tổng số dòng và tổng số trang
+    - Tìm kiếm theo tên, địa chỉ IP, vị trí
+    - Lọc theo trạng thái, loại thiết bị, nhóm
+    - Xem chi tiết, thêm, sửa, xóa 
+- Kiểm tra dữ liệu đầu vào (tên, địa chỉ IP, cổng, loại thiết bị, nhóm tồn tại)
+- Dùng DTO tách khỏi entity, cấu trúc controller, service, repository
 
 Dự kiến:
 
@@ -103,7 +110,7 @@ Các lỗi mình đã gặp khi dựng dự án (Docker, xung đột phiên bả
 ## Lộ trình
 
 - [x] Ngày 1: dựng khung solution, entity, DbContext, migration, dữ liệu mẫu
-- [ ] Ngày 2: CRUD thiết bị, DTO, phân trang, tìm kiếm
+- [x] Ngày 2: CRUD thiết bị, DTO, phân trang, tìm kiếm
 - [ ] Xử lý lỗi tập trung, validation
 - [ ] Đăng nhập JWT, phân quyền Admin / Viewer
 - [ ] Service chạy nền kiểm tra thiết bị định kỳ
