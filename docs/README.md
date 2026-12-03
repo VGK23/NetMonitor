@@ -123,6 +123,7 @@ Các lỗi mình đã gặp khi dựng dự án (Docker, xung đột phiên bả
 Ghi chép từng ngày nằm trong thư mục [docs]():
 
 - [Ngày 1: dựng khung dự án](ngay-01.docx)
+- [Ngày 2: CRUD thiết bị, DTO, phân trang, tìm kiếm](ngay-02.docx)
 
 ## Tác giả
 
