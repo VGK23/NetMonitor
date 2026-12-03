@@ -82,4 +82,10 @@ public class DeviceRepository : IDeviceRepository
     // "Có dòng nào khớp không?" -> nhanh hơn đếm
     public Task<bool> GroupExistsAsync(int groupId) =>
         _db.DeviceGroups.AnyAsync(g => g.Id == groupId);
+
+    public Task<bool> IpExistAsync(string ipAddress, int? excludeId) =>
+        _db.Devices.AnyAsync(d => 
+            d.IpAddress == ipAddress && (
+            excludeId == null ||
+            d.Id != excludeId));
 }

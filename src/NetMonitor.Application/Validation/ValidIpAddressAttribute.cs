@@ -15,11 +15,10 @@ public class ValidIpAddressAttribute : ValidationAttribute
         
         s = s.Trim();
 
-        // IPAddress.TryParse chấp nhận cả "1" (hiểu là 0.0.0.1), nên yêu cầu thêm dấu '.' hoặc ':'
-        // thậm chí 192.168.1 sẽ được hiểu là 192.168.0.1 -> tạm chấp nhận vì dự án nhỏ
-        var lookLikeIp = s.Contains('.') || s.Contains(':');
+        var isV6 = s.Contains(':');
+        var isV4Shape = s.Split('.').Length == 4; // IPv4 phải có đúng 4 phần
 
-        return lookLikeIp && IPAddress.TryParse(s, out _)
+        return (isV6 || isV4Shape) && IPAddress.TryParse(s, out _)
             ? ValidationResult.Success
             : new ValidationResult("Địa chỉ IP không hợp lệ.");
     }
