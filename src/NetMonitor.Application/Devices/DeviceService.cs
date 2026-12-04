@@ -4,6 +4,8 @@ using NetMonitor .Application.Common;
 using NetMonitor.Domain.Entities;
 using NetMonitor.Domain.Enums;
 
+using System.Net;
+
 namespace NetMonitor.Application.Devices;
 
 public class DeviceService : IDeviceService
@@ -36,10 +38,14 @@ public class DeviceService : IDeviceService
 
     public async Task<DeviceDto> CreateAsync(CreateDeviceRequest request)
     {
+        var ip = NormalizeIp(request.IpAddress);
+        if(await _repo.IpExistAsync(ip, null))
+            throw new ConflictException($"Địa chỉ IP {ip} đã được dùng cho thiết bị khác.");
+
         var device = new Device
         {
             Name = request.Name.Trim(),
-            IpAddress = request.IpAddress.Trim(),
+            IpAddress = ip,
             Port = request.Port,
             Type = request.Type,
             Location = request.Location?.Trim(),
@@ -61,9 +67,13 @@ public class DeviceService : IDeviceService
         var device = await _repo.GetForUpdateAsync(id);
         if (device is null)
             return null;
+        
+        var ip = NormalizeIp(request.IpAddress);
+        if(await _repo.IpExistAsync(ip, null))
+            throw new ConflictException($"Địa chỉ IP {ip} đã được dùng cho thiết bị khác.");
 
         device.Name = request.Name.Trim();
-        device.IpAddress = request.IpAddress.Trim();
+        device.IpAddress = ip;
         device.Port = request.Port;
         device.Type = request.Type;
         device.Location = request.Location?.Trim();
@@ -87,6 +97,14 @@ public class DeviceService : IDeviceService
     }
 
     public Task<bool> GroupExistsAsync(int groupId) => _repo.GroupExistsAsync(groupId);
+
+    // "FE80:0:0:0:0:0:0:1" và "fe80::1" là cùng một địa chỉ,
+    // đưa về một dạng chuẩn để so trùng cho đúng
+    private static string NormalizeIp(string input)
+    {
+        var s = input.Trim();
+        return IPAddress.TryParse(s, out var ip) ? ip.ToString() : s;
+    }
 
     // Hàm đổi entity sang DTO (gọi là mapping)
     // Không dùng thư viện AutoMapper mà viết tay vì ít dòng và dễ hiểu luồng dữ liệu hơn
