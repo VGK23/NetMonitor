@@ -17,12 +17,14 @@ public class AppDbContext : DbContext
         b.Entity<DeviceGroup>(e =>
         {
             e.Property(x => x.Name).HasMaxLength(100).IsRequired();
+            e.HasIndex(x => x.Name).IsUnique();
         });
 
         b.Entity<Device>(e =>
         {
             e.Property(x => x.Name).HasMaxLength(100).IsRequired();
             e.Property(x => x.IpAddress).HasMaxLength(45).IsRequired();
+            e.HasIndex(x => x.IpAddress).IsUnique();
             e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20); 
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
             e.HasOne(x => x.Group).WithMany(g => g.Devices).HasForeignKey(x => x.GroupId).OnDelete(DeleteBehavior.SetNull);

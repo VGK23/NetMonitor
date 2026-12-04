@@ -99,6 +99,9 @@ namespace NetMonitor.Infrastructure.Migrations
 
                     b.HasIndex("GroupId");
 
+                    b.HasIndex("IpAddress")
+                        .IsUnique();
+
                     b.ToTable("Devices");
 
                     b.HasData(
@@ -155,6 +158,9 @@ namespace NetMonitor.Infrastructure.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
 
                     b.ToTable("DeviceGroups");
 
