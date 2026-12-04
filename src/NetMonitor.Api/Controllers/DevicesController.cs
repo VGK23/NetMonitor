@@ -14,10 +14,12 @@ namespace NetMonitor.Api.Controllers;
 public class DevicesController : ControllerBase
 {
     private readonly IDeviceService _service;
+    private readonly ILogger<DevicesController> _logger;
 
-    public DevicesController(IDeviceService service)
+    public DevicesController(IDeviceService service, ILogger<DevicesController> logger)
     {
         _service = service;
+        _logger = logger;
     }
 
     //GET /api/devices?search=router&page=1&pageSize=10
@@ -46,6 +48,7 @@ public class DevicesController : ControllerBase
             return ValidationProblem(ModelState);
         
         var created = await _service.CreateAsync(request);
+        _logger.LogInformation("Đã thêm thiết bị {DeviceId} ({IpAddress})", created.Id, created.IpAddress);
 
         // CreatedAtAction - 201, trả về đường dẫn tới resource vừa tạo
         return CreatedAtAction(nameof(GetById), new {id = created.Id}, created);
@@ -59,15 +62,28 @@ public class DevicesController : ControllerBase
             return ValidationProblem(ModelState);
         
         var updated = await _service.UpdateAsync(id, request);
-        return updated is null ? NotFound() : Ok(updated);
+        if (updated is null)
+        {
+            _logger.LogWarning("Không tìm thấy thiết bị {DeviceId} để sửa", id);
+            return NotFound();
+        }
+
+        _logger.LogInformation("Đã sửa thiết bị {DeviceId}", id);
+        return Ok(updated);
     }
 
     //DELETE /api/devices/5
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
-        // NoContent - 204
-        return await _service.DeleteAsync(id) ? NoContent() : NotFound();
+        if (!await _service.DeleteAsync(id))
+        {
+            _logger.LogWarning("Không tìm thấy thiết bị {DeviceId} để xóa", id);
+            return NotFound();
+        }
+
+        _logger.LogInformation("Đã xóa thiết bị {DeviceId}", id);
+        return NoContent();
     }
 
     // Kiểm tra nhóm có tồn tại không
