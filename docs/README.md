@@ -19,19 +19,39 @@ Mình làm dự án này để tự học backend .NET và tận dụng kiến t
     - Xem chi tiết, thêm, sửa, xóa 
 - Kiểm tra dữ liệu đầu vào (tên, địa chỉ IP, cổng, loại thiết bị, nhóm tồn tại)
 - Dùng DTO tách khỏi entity, cấu trúc controller, service, repository
+- Chặn trùng địa chỉ IP thiết bị (nhận ra cả IPv6 viết khác dạng) và trùng tên nhóm, kiểm tra trong code và bằng unique index trong database
+- Kiểm tra dữ liệu đầu vào (tên, địa chỉ IP, cổng, loại thiết bị, nhóm tồn tại), sai thì trả 400 kèm lỗi từng trường
+- Xử lý lỗi tập trung: lỗi bất ngờ trả về JSON gọn kèm traceId, không lộ chi tiết nội bộ;      trùng dữ liệu trả 409
+- Ghi log bằng Serilog ra màn hình và file theo ngày
 
 Dự kiến:
 
-- Quản lý thiết bị: thêm, sửa, xóa, xem danh sách có phân trang và tìm kiếm
 - Đăng nhập bằng JWT, phân quyền Admin / Viewer
 - Service chạy nền kiểm tra thiết bị định kỳ (ping ICMP, kiểm tra cổng TCP) và lưu lịch sử
 - Thống kê uptime, thiết bị hay lỗi nhất
+
+## API hiện có
+Thiết bị:
+
+- GET /api/devices (tham số: page, pageSize, search, status, type, groupId)
+- GET /api/devices/{id}
+- POST /api/devices
+- PUT /api/devices/{id}
+- DELETE /api/devices/{id}
+
+Nhóm:
+
+- GET /api/groups
+- GET /api/groups/{id}
+- POST /api/groups
+- PUT /api/groups/{id}
+- DELETE /api/groups/{id}
 
 ## Công nghệ
 
 - C#, ASP.NET Core Web API (.NET 10)
 - Entity Framework Core 10, SQL Server 2022 (chạy bằng Docker)
-- Swagger (Swashbuckle), Serilog
+- Swagger (Swashbuckle), Serilog (log ra console và file)
 - xUnit, Moq (viết test ở các ngày sau)
 
 ## Cấu trúc dự án
@@ -41,8 +61,8 @@ NetMonitor/
 ├── src/
 │   ├── NetMonitor.Domain/          entity, enum
 │   ├── NetMonitor.Application/     logic nghiệp vụ, DTO, interface
-│   ├── NetMonitor.Infrastructure/  EF Core, DbContext
-│   └── NetMonitor.Api/             controller, Program.cs
+│   ├── NetMonitor.Infrastructure/  EF Core, DbContext, repository
+│   └── NetMonitor.Api/             controller, middleware, Program.cs
 ├── tests/
 │   └── NetMonitor.Tests/           unit test
 └── docs/                           ghi chép từng ngày
@@ -70,7 +90,7 @@ Các lớp ngoài phụ thuộc vào lớp lõi: Api dùng Application và Infra
 1. Lấy code về:
 
 ```bash
-git clone https://github.com/<ten-tai-khoan>/NetMonitor.git
+git clone https://github.com/VGK23/NetMonitor.git
 cd NetMonitor
 ```
 
@@ -105,13 +125,13 @@ Mở `http://localhost:<port>/swagger` để thử API. Cổng xem ở dòng `No
 
 ### Gặp lỗi?
 
-Các lỗi mình đã gặp khi dựng dự án (Docker, xung đột phiên bản package, chuỗi kết nối rỗng...) kèm cách sửa nằm trong [ghi chép Ngày 1](ngay-01.docx).
+Các lỗi mình đã gặp khi làm dự án kèm cách sửa nằm trong thư mục docs: lỗi cài đặt Docker và package ở Ngày 1, lỗi lệch cột database ở Ngày 2, lỗi body 409 và log ở Ngày 3.
 
 ## Lộ trình
 
 - [x] Ngày 1: dựng khung solution, entity, DbContext, migration, dữ liệu mẫu
 - [x] Ngày 2: CRUD thiết bị, DTO, phân trang, tìm kiếm
-- [ ] Xử lý lỗi tập trung, validation
+- [x] Ngày 3: Xử lý lỗi tập trung, ghi log, quản lý nhóm, chặn trùng IP
 - [ ] Đăng nhập JWT, phân quyền Admin / Viewer
 - [ ] Service chạy nền kiểm tra thiết bị định kỳ
 - [ ] API thống kê uptime
@@ -124,6 +144,7 @@ Ghi chép từng ngày nằm trong thư mục [docs]():
 
 - [Ngày 1: dựng khung dự án](ngay-01.docx)
 - [Ngày 2: CRUD thiết bị, DTO, phân trang, tìm kiếm](ngay-02.docx)
+- [Ngày 3: xử lý lỗi tập trung, ghi log, quản lý nhóm, chặn trùng IP](ngay-03.docx)
 
 ## Tác giả
 
