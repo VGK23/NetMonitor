@@ -9,15 +9,12 @@ namespace NetMonitor.Api.Middleware;
 // trả "true" nghĩa là đã xử lí xong
 public class GlobalExceptionHandler : IExceptionHandler 
 {
-    private readonly IProblemDetailsService _problemDetails;
     private readonly ILogger<GlobalExceptionHandler> _logger;
 
     public GlobalExceptionHandler(
-        IProblemDetailsService problemDetails,
         ILogger<GlobalExceptionHandler> logger
     )
     {
-        _problemDetails = problemDetails;
         _logger = logger;
     }
 
@@ -64,11 +61,10 @@ public class GlobalExceptionHandler : IExceptionHandler
         problem.Extensions["traceId"] = httpContext.TraceIdentifier;
         httpContext.Response.StatusCode = problem.Status!.Value;
 
-        return await _problemDetails.TryWriteAsync(new ProblemDetailsContext
-        {
-            HttpContext = httpContext,
-            ProblemDetails = problem,
-            Exception = exception
-        });
+         // Tự ghi JSON, không phụ thuộc client gửi Accept là gì
+        await httpContext.Response.WriteAsJsonAsync(
+            problem, options: null, contentType: "application/problem+json", cancellationToken);
+
+        return true;
     }
 }

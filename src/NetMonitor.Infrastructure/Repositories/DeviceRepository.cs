@@ -83,7 +83,7 @@ public class DeviceRepository : IDeviceRepository
     public Task<bool> GroupExistsAsync(int groupId) =>
         _db.DeviceGroups.AnyAsync(g => g.Id == groupId);
 
-    public Task<bool> IpExistAsync(string ipAddress, int? excludeId) =>
+    public Task<bool> IpExistsAsync(string ipAddress, int? excludeId) =>
         _db.Devices.AnyAsync(d => 
             d.IpAddress == ipAddress && (
             excludeId == null ||

@@ -12,5 +12,5 @@ public interface IDeviceRepository
     Task SaveChangesAsync();
     Task DeleteAsync(Device device);
     Task<bool> GroupExistsAsync(int groupId);
-    Task<bool> IpExistAsync(string ipAddress, int? excludeId);
+    Task<bool> IpExistsAsync(string ipAddress, int? excludeId);
 }

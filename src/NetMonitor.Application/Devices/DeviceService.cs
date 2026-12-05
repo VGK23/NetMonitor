@@ -39,7 +39,7 @@ public class DeviceService : IDeviceService
     public async Task<DeviceDto> CreateAsync(CreateDeviceRequest request)
     {
         var ip = NormalizeIp(request.IpAddress);
-        if(await _repo.IpExistAsync(ip, null))
+        if(await _repo.IpExistsAsync(ip, null))
             throw new ConflictException($"Địa chỉ IP {ip} đã được dùng cho thiết bị khác.");
 
         var device = new Device
@@ -69,7 +69,7 @@ public class DeviceService : IDeviceService
             return null;
         
         var ip = NormalizeIp(request.IpAddress);
-        if(await _repo.IpExistAsync(ip, id))
+        if(await _repo.IpExistsAsync(ip, id))
             throw new ConflictException($"Địa chỉ IP {ip} đã được dùng cho thiết bị khác.");
 
         device.Name = request.Name.Trim();
