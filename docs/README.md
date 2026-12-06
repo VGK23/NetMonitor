@@ -125,7 +125,10 @@ Mở `http://localhost:<port>/swagger` để thử API. Cổng xem ở dòng `No
 
 ### Gặp lỗi?
 
-Các lỗi mình đã gặp khi làm dự án kèm cách sửa nằm trong thư mục docs: lỗi cài đặt Docker và package ở Ngày 1, lỗi lệch cột database ở Ngày 2, lỗi body 409 và log ở Ngày 3.
+Các lỗi mình đã gặp khi làm dự án kèm cách sửa nằm trong thư mục docs: 
+- Lỗi cài đặt Docker và package ở Ngày 1
+- Lỗi lệch cột database ở Ngày 2
+- Lỗi body 409 và log ở Ngày 3.
 
 ## Lộ trình
 
