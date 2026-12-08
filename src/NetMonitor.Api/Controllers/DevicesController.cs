@@ -2,6 +2,9 @@ using Microsoft.AspNetCore.Mvc;
 using NetMonitor.Application.Common;
 using NetMonitor.Application.Devices;
 
+using Microsoft.AspNetCore.Authorization;
+using NetMonitor.Application.Auth;
+
 namespace NetMonitor.Api.Controllers;
 
 [ApiController]
@@ -42,6 +45,7 @@ public class DevicesController : ControllerBase
 
     //POST /api/devices
     [HttpPost]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<DeviceDto>> Create(CreateDeviceRequest request)
     {
         if (!await GroupIsValid(request.GroupId))
@@ -56,6 +60,7 @@ public class DevicesController : ControllerBase
 
     //PUT /api/devices/5
     [HttpPut("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<DeviceDto>> Update(int id, UpdateDeviceRequest request)
     {
         if (!await GroupIsValid(request.GroupId))
@@ -74,6 +79,7 @@ public class DevicesController : ControllerBase
 
     //DELETE /api/devices/5
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Delete(int id)
     {
         if (!await _service.DeleteAsync(id))

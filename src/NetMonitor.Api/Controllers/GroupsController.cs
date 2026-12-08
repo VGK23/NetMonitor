@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using NetMonitor.Application.Groups;
 
+using Microsoft.AspNetCore.Authorization;
+using NetMonitor.Application.Auth;
+
 namespace NetMonitor.Api.Controllers;
 
 [ApiController]
@@ -26,6 +29,7 @@ public class GroupsController : ControllerBase
 
     // POST /api/groups
     [HttpPost]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<DeviceGroupDto>> Create(SaveGroupRequest request)
     {
         var created = await _service.CreateAsync(request);
@@ -35,6 +39,7 @@ public class GroupsController : ControllerBase
 
     // PUT /api/groups/1
     [HttpPut("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<DeviceGroupDto>> Update(int id, SaveGroupRequest request)
     {
         var updated = await _service.UpdateAsync(id, request);
@@ -50,6 +55,7 @@ public class GroupsController : ControllerBase
 
     // DELETE /api/groups/1
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Delete(int id)
     {
         if(!await _service.DeleteAsync(id))
