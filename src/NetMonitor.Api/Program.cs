@@ -36,7 +36,7 @@ builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        //options.MapInboundClaims = false; // Giữ nguyên tên claim như trong token (sub, name, role)
+        options.MapInboundClaims = false; // Giữ nguyên tên claim như trong token (sub, name, role)
 
         options.TokenValidationParameters = new TokenValidationParameters
         {
