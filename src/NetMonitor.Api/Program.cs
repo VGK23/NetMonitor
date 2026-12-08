@@ -9,6 +9,15 @@ using NetMonitor.Api.Middleware;
 using NetMonitor.Application.Groups;
 using Serilog;
 
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
+using NetMonitor.Api.Auth;
+using NetMonitor.Application.Auth;
+using NetMonitor.Infrastructure.Security;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Serilog đọc cấu hình từ mục "Serilog" trong appsettings.json
@@ -17,7 +26,38 @@ builder.Host.UseSerilog((context, services, config) =>
                                 .ReadFrom.Services(services)
                                 .Enrich.FromLogContext());
 
-// Add services to the container.
+// Jwt: đọc và kiểm tra cấu hình ngay khi khởi động, thiếu khóa thì báo lỗi rõ ràng
+var jwt = builder.Configuration.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
+if (string.IsNullOrWhiteSpace(jwt.Key) || Encoding.UTF8.GetByteCount(jwt.Key) < 32)
+    throw new InvalidOperationException(
+        "Thiếu Jwt:Key hoặc khóa quá ngắn (cần ít nhất 32 ký tự). Đặt bằng: dotnet user-secrets set \"Jwt:Key\" \"...\" --project src/NetMonitor.Api");
+builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false; // Giữ nguyên tên claim như trong token (sub, name, role)
+
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwt.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
+            NameClaimType = AppClaims.Name,
+            RoleClaimType = AppClaims.Role
+        };
+    });
+    
+// Bảo mật theo mặc định: endpoint nào không khai báo gì thì cũng phải đanwg nhập
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder()
+    .RequireAuthenticatedUser()
+    .Build());
 
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions //enum hiện thành chữ trong JSON vì mặc định enum là số
@@ -27,7 +67,22 @@ builder.Services.AddControllers()
 builder.Services.AddEndpointsApiExplorer();
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Dán token lấy từ /api/auth/login (Không cần gõ chữ Bearer)."
+    });
+
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+    });
+});
+
 
 // Xử lí lỗi tập trung - đây chỉ là bước đăng ký, bật ở UseExceptionHandler()
 builder.Services.AddProblemDetails();
@@ -42,6 +97,12 @@ builder.Services.AddScoped<IDeviceRepository, DeviceRepository>();
 builder.Services.AddScoped<IDeviceService, DeviceService>();
 builder.Services.AddScoped<IDeviceGroupRepository, DeviceGroupRepository>();
 builder.Services.AddScoped<IDeviceGroupService, DeviceGroupService>();
+
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
+builder.Services.AddSingleton<ITokenService, JwtTokenService>();
 
 var app = builder.Build();
 
@@ -60,6 +121,12 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication(); // đọc token, biết "bạn là ai"
+app.UseAuthorization(); // kiểm tra "bạn có được phép không"
+
 app.MapControllers();
+
+// Tạo Admin đầu tiên nếu bảng Users đang trống
+await AdminSeeder.SeedAsync(app.Services, app.Configuration, app.Logger);
 
 app.Run();
