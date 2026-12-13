@@ -18,6 +18,10 @@ using NetMonitor.Api.Auth;
 using NetMonitor.Application.Auth;
 using NetMonitor.Infrastructure.Security;
 
+using NetMonitor.Api.Monitoring;
+using NetMonitor.Application.Monitoring;
+using NetMonitor.Infrastructure.Monitoring;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Serilog đọc cấu hình từ mục "Serilog" trong appsettings.json
@@ -103,6 +107,15 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
 builder.Services.AddSingleton<ITokenService, JwtTokenService>();
+
+// Giám sát thiết bị định kỳ
+var monitoring = builder.Configuration.GetSection("Monitoring").Get<MonitoringOptions>() ?? new MonitoringOptions();
+builder.Services.AddSingleton(monitoring);
+builder.Services.AddScoped<IMonitoringRepository, MonitoringRepository>();
+builder.Services.AddScoped<IDeviceMonitor, DeviceMonitor>();
+builder.Services.AddSingleton<IDeviceChecker, DeviceChecker>();
+builder.Services.AddHostedService<DeviceMonitorWorker>(); // .NET khởi động DeviceMonitorWorker cùng ứng dụng
+
 
 var app = builder.Build();
 
