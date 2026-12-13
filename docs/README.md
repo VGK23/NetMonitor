@@ -25,19 +25,25 @@ Mình làm đồ án này để tự học backend .NET và tận dụng kiến 
 - Xử lý lỗi tập trung: lỗi bất ngờ trả về JSON gọn kèm traceId, không lộ chi tiết nội bộ;      trùng dữ liệu trả 409
 - Ghi log bằng Serilog ra màn hình và file theo ngày
 
-- Đăng nhập bằng JWT (/api/auth/login), mật khẩu băm BCrypt, không lưu mật khẩu gốc
+- Đăng nhập bằng JWT (`/api/auth/login`), mật khẩu băm BCrypt, không lưu mật khẩu gốc
 - Phần quyền Admin / Viewer: mọi API đều yêu cầu đăng nhập, Viewer chỉ được xem, Admin được thêm, sửa, xóa
-- Quản lí tài khảon qua /api/users (chỉ Admin), tài khoản Admin đầu tiên tự tạo từ cấu hình bí mật
-- 
+- Quản lí tài khảon qua `/api/users` (chỉ Admin), tài khoản Admin đầu tiên tự tạo từ cấu hình bí mật
+- Giám sát thiết bị tự động bằng service chạy nền:
+    - Chu kỳ cấu hình được (mặc định trong `appsettings.json` là 30s), kiểm tra mọi thiết bị đang bật
+    - Thiết bị không có cổng thì ping ICMP, có cổng thì thử kết nối TCP tới cổng đó
+    - Có timeout, thử lại nhiều lần, do độ trễ, phân biệt cổng đóng (`ConnectionRefused`) với không tới được máy (`TimedOut`)
+    - Kiểm tra nhiều thiết bị song song, ghi database một lần cho cả vòng
+    - Mỗi lần kiểm tra ghi một dòng `CheckLog`, đồng thời cập nhật `Status` và `LastCheckedAt` của thiết bị
+    - Chỉ ghi log khi trạng thái đổi, một thiết bị lỗi hay database tắt không làm sập service
 
 Dự kiến:
 
-- Đăng nhập bằng JWT, phân quyền Admin / Viewer
-- Service chạy nền kiểm tra thiết bị định kỳ (ping ICMP, kiểm tra cổng TCP) và lưu lịch sử
-- Thống kê uptime, thiết bị hay lỗi nhất
+- API xem lịch sử kiểm tra của thiết bị và thống kê (tỷ lệ uptime, độ trễ trung bình, thiết bị hay lỗi nhất)
+- Dọn CheckLog cũ, chống nhấp nháy trạng thái (chỉ báo Offline sau vài vòng thất bại liên tiếp)
+- Đổi mật khẩu, khóa hoặc xóa tài khoản, giới hạn số lần đăng nhập sai
 
 ## API hiện có
-**Đăng nhập (không cần token, trừ `me`):
+Đăng nhập (không cần token, trừ `me`):
 - POST /api/auth/login
 - GET /api/auth/me
 
@@ -48,8 +54,9 @@ Thiết bị (xem: mọi tài khoản; thêm, sửa, xóa: Admin):
 - POST /api/devices
 - PUT /api/devices/{id}
 - DELETE /api/devices/{id}
+Thiết bị có trường `status` (Unknown, Online, Offline) và `lastCheckedAt` do service giám sát cập nhật tự động. Muốn kiểm tra bằng ping thì để trống trường `port`, điền `port` thì kiểm tra bằng kết nối TCP.
 
-Nhóm:
+Nhóm (xem: mọi tài khoản; thêm, sửa, xóa: Admin):
 
 - GET /api/groups
 - GET /api/groups/{id}
@@ -66,7 +73,7 @@ Mã trả về: 200 (thành công), 201 (tạo xong), 204 (xóa xong), 400 (dữ
 
 ## Công nghệ
 
-- C#, ASP.NET Core Web API (.NET 10)
+- C#, ASP.NET Core Web API (.NET 10), BackgroundService cho giám sát định kỳ
 - Entity Framework Core 10, SQL Server 2022 (chạy bằng Docker)
 - Xác thực JWT (JwtBearer), băm mật khẩu BCrypt (BCrypt.Net-Next)
 - Swagger (Swashbuckle), Serilog (log ra console và file)
@@ -78,8 +85,8 @@ Mã trả về: 200 (thành công), 201 (tạo xong), 204 (xóa xong), 400 (dữ
 NetMonitor/
 ├── src/
 │   ├── NetMonitor.Domain/          entity, enum
-│   ├── NetMonitor.Application/     logic nghiệp vụ, DTO, interface
-│   ├── NetMonitor.Infrastructure/  EF Core, DbContext, repository, băm mật khẩu
+│   ├── NetMonitor.Application/     logic nghiệp vụ, DTO, interface, logic một vòng giám sát
+│   ├── NetMonitor.Infrastructure/  EF Core, DbContext, repository, băm mật khẩu, ping và kiểm tra cổng
 │   └── NetMonitor.Api/             controller, middleware, tạo và kiểm tra token, Program.cs
 ├── tests/
 │   └── NetMonitor.Tests/           unit test
@@ -91,7 +98,7 @@ Các lớp ngoài phụ thuộc vào lớp lõi: Api dùng Application và Infra
 ## Mô hình dữ liệu
 
 - `DeviceGroup` 1 - n `Device`: một nhóm có nhiều thiết bị. Xóa nhóm thì thiết bị giữ lại, chỉ bỏ liên kết nhóm. Tên nhóm không được trùng.
-- `Device` 1 - n `CheckLog`: mỗi lần kiểm tra thiết bị ghi một dòng log. Xóa thiết bị thì log xóa theo. Địa chỉ IP thiết bị không được trùng.
+- `Device` 1 - n `CheckLog`: mỗi lần service giám sát kiểm tra thiết bị ghi một dòng log (có hay không, độ trễ, lỗi, thời điểm UTC). Xóa thiết bị thì log xóa theo. Địa chỉ IP thiết bị không được trùng.
 - `User`: tài khoản đăng nhập, có vai trò Admin hoặc Viewer. Tên đăng nhập không được trùng, mật khẩu chỉ lưu dạng băm BCrypt.
 
 ## Chạy thử
@@ -142,9 +149,21 @@ dotnet ef database update -p src/NetMonitor.Infrastructure -s src/NetMonitor.Api
 ```bash
 dotnet run --project src/NetMonitor.Api
 ```
-Lần chạy đầu tiên, terminal in dòng "Đã tạo tài khoản Admin đầu tiên". Tài khoản này chỉ được tạo khi bảng Users đang trống.
+Lần chạy đầu tiên, terminal in dòng "Đã tạo tài khoản Admin đầu tiên". Tài khoản này chỉ được tạo khi bảng Users đang trống. Ngay sau khi khởi động, service giám sát bắt đầu kiểm tra thiết bị và in dòng tóm tắt sau mỗi chu kỳ.
 
 6. Mở `http://localhost:<port>/swagger` để thử API. Cổng xem ở dòng `Now listening on` trong terminal (máy mình là 5145). Gọi `POST /api/auth/login` bằng tài khoản Admin ở bước 3, copy `token` trong kết quả, bấm nút Authorize ở góc trên Swagger, dán token (không cần gõ chữ `Bearer`), rồi thử các API khác.
+
+## Cấu hình giám sát
+
+Mục `Monitoring` trong `src/NetMonitor.Api/appsettings.json`:
+
+- `Enabled`: bật hoặc tắt giám sát
+- `IntervalSeconds`: chu kỳ giữa hai vòng kiểm tra (tối thiểu 5 giây)
+- `TimeoutMs`: thời gian chờ tối đa cho một lần ping hoặc kết nối
+- `Attempts`: số lần thử tối đa cho mỗi thiết bị trong một vòng
+- `MaxParallelChecks`: số thiết bị kiểm tra cùng lúc
+
+Đổi cấu hình thì phải chạy lại API. Khi thử, có thể thêm thiết bị với IP `127.0.0.1` (loopback, luôn Online khi ping), cổng đóng như `127.0.0.3:9` (Offline rất nhanh), hoặc `192.0.2.1` (dải TEST-NET không bao giờ được định tuyến, Offline sau khi hết timeout).
 
 File log nằm ở `src/NetMonitor.Api/logs/` (mỗi ngày một file, giữ 14 ngày gần nhất, đã được Git bỏ qua).
 
@@ -155,17 +174,18 @@ Các lỗi mình đã gặp khi làm dự án kèm cách sửa nằm trong thư 
 - [Mục lỗi ở Ngày 2](ngay-02.docx)
 - [Mục lỗi ở Ngày 3](ngay-03.docx)
 - [Mục lỗi ở Ngày 4](ngay-04.docx)
+- [Mục lỗi ở Ngày 5](ngay-05.docx)
 
 ## Lộ trình
 
 - [x] Ngày 1: dựng khung solution, entity, DbContext, migration, dữ liệu mẫu
 - [x] Ngày 2: CRUD thiết bị, DTO, phân trang, tìm kiếm
 - [x] Ngày 3: Xử lý lỗi tập trung, ghi log, quản lý nhóm, chặn trùng IP
-- [x] Đăng nhập JWT, phân quyền Admin / Viewer
-- [ ] Service chạy nền kiểm tra thiết bị định kỳ
-- [ ] API thống kê uptime
-- [ ] Unit test (xUnit + Moq)
-- [ ] Docker Compose (API + SQL Server)
+- [x] Ngày 4: Đăng nhập JWT, phân quyền Admin / Viewer
+- [x] Ngày 5: Service chạy nền kiểm tra thiết bị định kỳ (ping, kiểm tra cổng)
+- [ ] Ngày 6: API thống kê uptime
+- [ ] Ngày 7: Unit test (xUnit + Moq)
+- [ ] Ngày 8: Docker Compose (API + SQL Server)
 
 ## Nhật ký học
 
@@ -175,6 +195,7 @@ Ghi chép từng ngày nằm trong thư mục [docs]():
 - [Ngày 2: CRUD thiết bị, DTO, phân trang, tìm kiếm](ngay-02.docx)
 - [Ngày 3: xử lý lỗi tập trung, ghi log, quản lý nhóm, chặn trùng IP](ngay-03.docx)
 - [Ngày 4: đăng nhập JWT, băm mật khẩu BCrypt, phân quyền](ngay-04.docx)
+- [Ngày 5: service chạy nền kiểm tra thiết bị định kỳ](ngay-05.docx)
 
 ## Tác giả
 
