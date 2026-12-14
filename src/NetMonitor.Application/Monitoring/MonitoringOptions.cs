@@ -19,4 +19,11 @@ public class MonitoringOptions
 
     // Số thiết bị được kiểm tra cùng lúc
     public int MaxParallelChecks {get; set;} = 10;
+
+    // Giữ CheckLog bao nhiêu ngày, 
+    // cũ hơn thì bị xóa (0 = ko bao giờ xóa)
+    public int RetentionDays {get; set;} = 30;
+
+    // Cứ bao nhiêu giờ thì dọn một lần (tối thiểu 1)
+    public int CleanupIntervalHours {get; set;} = 6;
 }
