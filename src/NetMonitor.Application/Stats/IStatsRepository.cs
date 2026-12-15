@@ -9,9 +9,9 @@ public record CheckAggregate(int Total, int Up, double? AvglatencyMs, int? MinLa
 public record DeviceStatusCounts(int Online, int Offline, int Unknown, int Inactive);
 public record FailingDevice(int DeviceId, string Name, string IpAddress, int Failures, int checks);
 
-public interface IStatusRepository
+public interface IStatsRepository
 {
-    Task<DeviceInfo> GetDeviceAsync(int id);
+    Task<DeviceInfo?> GetDeviceAsync(int id);
 
     Task<(List<CheckLog> Items, int TotalCount)> GetHistoryAsync(
         int deviceId, DateTime? fromUtc, DateTime? toUtc, bool? isUp, int page, int pageeSize
