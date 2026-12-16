@@ -5,9 +5,9 @@ namespace NetMonitor.Application.Stats;
 
 // Các mô hình nhỏ để repository trả dữ liệu thô về cho service
 public record DeviceInfo(int Id, string Name, string IpAddress, DeviceStatus Status, DateTime? LastCheckedAt);
-public record CheckAggregate(int Total, int Up, double? AvglatencyMs, int? MinLatencyMs, int? MaxLatencyMs, DateTime? LastFailureAt);
+public record CheckAggregate(int Total, int Up, double? AvgLatencyMs, int? MinLatencyMs, int? MaxLatencyMs, DateTime? LastFailureAt);
 public record DeviceStatusCounts(int Online, int Offline, int Unknown, int Inactive);
-public record FailingDevice(int DeviceId, string Name, string IpAddress, int Failures, int checks);
+public record FailingDevice(int DeviceId, string Name, string IpAddress, int Failures, int Checks);
 
 public interface IStatsRepository
 {
