@@ -22,6 +22,8 @@ using NetMonitor.Api.Monitoring;
 using NetMonitor.Application.Monitoring;
 using NetMonitor.Infrastructure.Monitoring;
 
+using NetMonitor.Application.Stats;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Serilog đọc cấu hình từ mục "Serilog" trong appsettings.json
@@ -115,7 +117,11 @@ builder.Services.AddScoped<IMonitoringRepository, MonitoringRepository>();
 builder.Services.AddScoped<IDeviceMonitor, DeviceMonitor>();
 builder.Services.AddSingleton<IDeviceChecker, DeviceChecker>();
 builder.Services.AddHostedService<DeviceMonitorWorker>(); // .NET khởi động DeviceMonitorWorker cùng ứng dụng
+
 builder.Services.AddHostedService<CheckLogCleaupWorker>();
+
+builder.Services.AddScoped<IStatsRepository, StatsRepository>();
+builder.Services.AddScoped<IStatsService, StatsService>();
 
 var app = builder.Build();
 
