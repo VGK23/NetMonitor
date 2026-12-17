@@ -115,7 +115,7 @@ builder.Services.AddScoped<IMonitoringRepository, MonitoringRepository>();
 builder.Services.AddScoped<IDeviceMonitor, DeviceMonitor>();
 builder.Services.AddSingleton<IDeviceChecker, DeviceChecker>();
 builder.Services.AddHostedService<DeviceMonitorWorker>(); // .NET khởi động DeviceMonitorWorker cùng ứng dụng
-
+builder.Services.AddHostedService<CheckLogCleaupWorker>();
 
 var app = builder.Build();
 

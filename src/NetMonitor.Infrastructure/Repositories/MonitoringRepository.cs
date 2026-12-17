@@ -61,4 +61,9 @@ public class MonitoringRepository : IMonitoringRepository
         await _db.SaveChangesAsync(ct); 
         
     }
+
+    public Task<int> DeleteOldLogsAsync(DateTime cutoffUtc, CancellationToken ct) =>
+        _db.CheckLogs
+            .Where(l => l.CheckedAt < cutoffUtc)
+            .ExecuteDeleteAsync(ct);
 }
