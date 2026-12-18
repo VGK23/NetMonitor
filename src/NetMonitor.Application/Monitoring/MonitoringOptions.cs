@@ -26,4 +26,9 @@ public class MonitoringOptions
 
     // Cứ bao nhiêu giờ thì dọn một lần (tối thiểu 1)
     public int CleanupIntervalHours {get; set;} = 6;
+
+    // Số vòng kiểm tra thất bại liên tiếp 
+    // trước khi chuyển thiết bị sang Offline 
+    // (tối thiểu 1)
+    public int FailureThreshold {get; set;} = 3;
 }
