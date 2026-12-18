@@ -17,7 +17,7 @@ namespace NetMonitor.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -59,6 +59,9 @@ namespace NetMonitor.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ConsecutiveFailures")
+                        .HasColumnType("int");
 
                     b.Property<int?>("GroupId")
                         .HasColumnType("int");
@@ -108,6 +111,7 @@ namespace NetMonitor.Infrastructure.Migrations
                         new
                         {
                             Id = 1,
+                            ConsecutiveFailures = 0,
                             GroupId = 1,
                             IpAddress = "192.168.1.1",
                             IsActive = true,
@@ -119,6 +123,7 @@ namespace NetMonitor.Infrastructure.Migrations
                         new
                         {
                             Id = 2,
+                            ConsecutiveFailures = 0,
                             GroupId = 1,
                             IpAddress = "192.168.1.2",
                             IsActive = true,
@@ -130,6 +135,7 @@ namespace NetMonitor.Infrastructure.Migrations
                         new
                         {
                             Id = 3,
+                            ConsecutiveFailures = 0,
                             GroupId = 1,
                             IpAddress = "192.168.1.10",
                             IsActive = true,

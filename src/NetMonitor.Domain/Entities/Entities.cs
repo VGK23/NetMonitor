@@ -20,6 +20,7 @@ public class Device
     public string? Location {get; set;}
     public DeviceStatus Status {get; set;}
     public DateTime? LastCheckedAt {get; set;}
+    public int ConsecutiveFailures {get; set;} // Số vòng thất bại liên tiếp gần nhất
     public bool IsActive {get; set;} = true;
     public int? GroupId {get; set;} // key ngoại
     public DeviceGroup? Group {get; set;}
