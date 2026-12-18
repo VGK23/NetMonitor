@@ -36,44 +36,57 @@ Mình làm đồ án này để tự học backend .NET và tận dụng kiến 
     - Mỗi lần kiểm tra ghi một dòng `CheckLog`, đồng thời cập nhật `Status` và `LastCheckedAt` của thiết bị
     - Chỉ ghi log khi trạng thái đổi, một thiết bị lỗi hay database tắt không làm sập service
 
+- Lịch sử kiểm tra và thống kê:
+    - Xem lịch sử kiểm tra của từng thiết bị, có phân trang, lọc theo khoảng thời gian và theo kết quả (thành công, thất bại)
+    - Thống kê một thiết bị trong N giờ gần nhất: số lần kiểm tra, tỷ lệ uptime, độ trễ trung bình, nhỏ nhất, lớn nhất, lần thất bại gần nhất
+    - Tổng quan hệ thống: số thiết bị theo trạng thái, uptime chung, các thiết bị hay lỗi nhất
+    - Tự động xóa CheckLog quá hạn (mặc định giữ 30 ngày) để bảng không phình mãi
+
 Dự kiến:
 
-- API xem lịch sử kiểm tra của thiết bị và thống kê (tỷ lệ uptime, độ trễ trung bình, thiết bị hay lỗi nhất)
-- Dọn CheckLog cũ, chống nhấp nháy trạng thái (chỉ báo Offline sau vài vòng thất bại liên tiếp)
-- Đổi mật khẩu, khóa hoặc xóa tài khoản, giới hạn số lần đăng nhập sai
+- Chống nhấp nháy trạng thái (chỉ báo Offline sau vài vòng thất bại liên tiếp)
+- Unit test cho phần giám sát và thống kê
+- Cảnh báo khi thiết bị Offline, đổi mật khẩu, khóa hoặc xóa tài khoản, giới hạn số lần đăng nhập sai
 
 ## API hiện có
 Đăng nhập (không cần token, trừ `me`):
-- POST /api/auth/login
-- GET /api/auth/me
+- `POST /api/auth/login`
+- `GET /api/auth/me`
 
 Thiết bị (xem: mọi tài khoản; thêm, sửa, xóa: Admin):
 
-- GET /api/devices (tham số: page, pageSize, search, status, type, groupId)
-- GET /api/devices/{id}
-- POST /api/devices
-- PUT /api/devices/{id}
-- DELETE /api/devices/{id}
+- `GET /api/devices` (tham số: `page`, `pageSize`, `search`, `status`, `type`, `groupId`)
+- `GET /api/devices/{id}`
+- `POST /api/devices`
+- `PUT /api/devices/{id}`
+- `DELETE /api/devices/{id}`
 Thiết bị có trường `status` (Unknown, Online, Offline) và `lastCheckedAt` do service giám sát cập nhật tự động. Muốn kiểm tra bằng ping thì để trống trường `port`, điền `port` thì kiểm tra bằng kết nối TCP.
+
+Lịch sử và thống kê (mọi tài khoản đã đăng nhập đều xem được):
+
+- `GET /api/devices/{id}/checks` (tham số: `page`, `pageSize`, `from`, `to`, `isUp`): lịch sử kiểm tra, mới nhất trước
+- `GET /api/devices/{id}/stats` (tham số: `hours`, từ 1 đến 720, mặc định 24): uptime, độ trễ trung bình, nhỏ nhất, lớn nhất
+- `GET /api/stats/overview` (tham số: `hours`, `top`): tổng quan hệ thống và các thiết bị hay lỗi nhất
+Thời gian nhận vào dạng ISO có múi giờ (ví dụ 2026-12-13T09:15:00Z), thời gian trả về là UTC.
 
 Nhóm (xem: mọi tài khoản; thêm, sửa, xóa: Admin):
 
-- GET /api/groups
-- GET /api/groups/{id}
-- POST /api/groups
-- PUT /api/groups/{id}
-- DELETE /api/groups/{id}
+- `GET /api/groups`
+- `GET /api/groups/{id}`
+- `POST /api/groups`
+- `PUT /api/groups/{id}`
+- `DELETE /api/groups/{id}`
 
 Tài khoản (chỉ Admmin):
-- GET /api/users
-- GET /api/users/{id}
-- POST /api/users
+- `GET /api/users`
+- `GET /api/users/{id}`
+- `POST /api/users`
 
 Mã trả về: 200 (thành công), 201 (tạo xong), 204 (xóa xong), 400 (dữ liệu sai), 401 (chưa đăng nhập hoặc token sai, hết hạn), 403 (đã đăng nhập nhưng không đủ quyền), 404 (không tìm thấy), 409 (trùng dữ liệu), 500 (lỗi server).
 
 ## Công nghệ
 
-- C#, ASP.NET Core Web API (.NET 10), BackgroundService cho giám sát định kỳ
+- C#, ASP.NET Core Web API (.NET 10), BackgroundService cho giám sát định kỳ và dọn log
 - Entity Framework Core 10, SQL Server 2022 (chạy bằng Docker)
 - Xác thực JWT (JwtBearer), băm mật khẩu BCrypt (BCrypt.Net-Next)
 - Swagger (Swashbuckle), Serilog (log ra console và file)
@@ -85,7 +98,7 @@ Mã trả về: 200 (thành công), 201 (tạo xong), 204 (xóa xong), 400 (dữ
 NetMonitor/
 ├── src/
 │   ├── NetMonitor.Domain/          entity, enum
-│   ├── NetMonitor.Application/     logic nghiệp vụ, DTO, interface, logic một vòng giám sát
+│   ├── NetMonitor.Application/     logic nghiệp vụ, DTO, interface, logic một vòng giám sát và thống kê
 │   ├── NetMonitor.Infrastructure/  EF Core, DbContext, repository, băm mật khẩu, ping và kiểm tra cổng
 │   └── NetMonitor.Api/             controller, middleware, tạo và kiểm tra token, Program.cs
 ├── tests/
@@ -162,6 +175,8 @@ Mục `Monitoring` trong `src/NetMonitor.Api/appsettings.json`:
 - `TimeoutMs`: thời gian chờ tối đa cho một lần ping hoặc kết nối
 - `Attempts`: số lần thử tối đa cho mỗi thiết bị trong một vòng
 - `MaxParallelChecks`: số thiết bị kiểm tra cùng lúc
+- `RetentionDays`: giữ lịch sử kiểm tra bao nhiêu ngày (mặc định 30, đặt 0 để không bao giờ xóa)
+- `CleanupIntervalHours`: cứ bao nhiêu giờ thì dọn log cũ một lần
 
 Đổi cấu hình thì phải chạy lại API. Khi thử, có thể thêm thiết bị với IP `127.0.0.1` (loopback, luôn Online khi ping), cổng đóng như `127.0.0.3:9` (Offline rất nhanh), hoặc `192.0.2.1` (dải TEST-NET không bao giờ được định tuyến, Offline sau khi hết timeout).
 
@@ -175,6 +190,7 @@ Các lỗi mình đã gặp khi làm dự án kèm cách sửa nằm trong thư 
 - [Mục lỗi ở Ngày 3](ngay-03.docx)
 - [Mục lỗi ở Ngày 4](ngay-04.docx)
 - [Mục lỗi ở Ngày 5](ngay-05.docx)
+- Lỗi Ngày 6: không có.
 
 ## Lộ trình
 
@@ -183,7 +199,7 @@ Các lỗi mình đã gặp khi làm dự án kèm cách sửa nằm trong thư 
 - [x] Ngày 3: Xử lý lỗi tập trung, ghi log, quản lý nhóm, chặn trùng IP
 - [x] Ngày 4: Đăng nhập JWT, phân quyền Admin / Viewer
 - [x] Ngày 5: Service chạy nền kiểm tra thiết bị định kỳ (ping, kiểm tra cổng)
-- [ ] Ngày 6: API thống kê uptime
+- [x] Ngày 6: API thống kê uptime
 - [ ] Ngày 7: Unit test (xUnit + Moq)
 - [ ] Ngày 8: Docker Compose (API + SQL Server)
 
@@ -196,6 +212,7 @@ Ghi chép từng ngày nằm trong thư mục [docs]():
 - [Ngày 3: xử lý lỗi tập trung, ghi log, quản lý nhóm, chặn trùng IP](ngay-03.docx)
 - [Ngày 4: đăng nhập JWT, băm mật khẩu BCrypt, phân quyền](ngay-04.docx)
 - [Ngày 5: service chạy nền kiểm tra thiết bị định kỳ](ngay-05.docx)
+- [Ngày 6: lịch sử kiểm tra, thống kê uptime, dọn log cũ](ngay-06.docx)
 
 ## Tác giả
 
