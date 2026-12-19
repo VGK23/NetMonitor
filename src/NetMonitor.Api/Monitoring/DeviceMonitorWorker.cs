@@ -68,7 +68,7 @@ public class DeviceMonitorWorker : BackgroundService
             sw.Stop();
 
             _logger.LogInformation(
-                "Đã kiểm tra {Total} thiết bị: {Online} Online, {Offline} Offline ({ElapsedMs} ms)",
+                "Đã kiểm tra {Total} thiết bị: {Online} phản hồi, {Offline} không phản hồi ({ElapsedMs} ms)",
                 summary.Total, summary.Online, summary.Offline, sw.ElapsedMilliseconds
             );
         }

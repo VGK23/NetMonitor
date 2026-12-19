@@ -21,7 +21,14 @@ public class MonitoringRepository : IMonitoringRepository
             .Where(d => d.IsActive)
             .OrderBy(d => d.Id)
             // chỉ lấy đúng các cột cần, ko nạp cả entity
-            .Select(d => new DeviceTarget(d.Id, d.Name, d.IpAddress, d.Port, d.Status))
+            .Select(d => new DeviceTarget(
+                d.Id, 
+                d.Name, 
+                d.IpAddress, 
+                d.Port, 
+                d.Status, 
+                d.ConsecutiveFailures)
+            )
             .ToListAsync(ct);
     
     public async Task SaveResultsAsync(
@@ -41,7 +48,8 @@ public class MonitoringRepository : IMonitoringRepository
             // Thiết bị có thể vừa bị xóa trong lúc đang kiểm tra
             if (!devices.TryGetValue(o.DeviceId, out var device)) continue;
 
-            device.Status = o.IsUp ? DeviceStatus.Online : DeviceStatus.Offline;
+            device.Status = o.NewStatus;
+            device.ConsecutiveFailures = o.ConsecutiveFailures;
             device.LastCheckedAt = checkedAtUtc;
 
             _db.CheckLogs.Add(new CheckLog

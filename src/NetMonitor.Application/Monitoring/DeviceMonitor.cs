@@ -44,7 +44,7 @@ public class DeviceMonitor : IDeviceMonitor
                 try
                 {
                     var r = await _checker.CheckAsync(target, token);
-                    results.Add(new CheckOutcome(target.Id, r.IsUp, r.LatencyMs, r.Error));
+                    results.Add(ToOutcome(target, r));
                 }
                 catch (OperationCanceledException)
                 {
@@ -55,7 +55,12 @@ public class DeviceMonitor : IDeviceMonitor
                     // Một thiết bị lỗi bất ngờ không được làm hỏng cả vòng
                     _logger.LogError(ex, "Lỗi khi kiểm tra thiết bị {DeviceId} {IpAddress}",
                         target.Id, target.IpAddress);
-                    results.Add(new CheckOutcome(target.Id, false, null, "Lỗi kiểm tra: " + ex.GetType().Name));
+                    results.Add(ToOutcome(
+                        target,
+                        new CheckResult(
+                            false, 
+                            null, 
+                            "Lỗi kiểm tra: " + ex.GetType().Name)));
                 }
             }
         );
@@ -66,31 +71,59 @@ public class DeviceMonitor : IDeviceMonitor
         // Phần database: một lần ghi tuần tự cho cả vòng
         await _repo.SaveResultsAsync(outcomes, DateTime.UtcNow, ct);
 
-        var online = outcomes.Count(o => o.IsUp);
-        return new CycleSummary(outcomes.Count, online, outcomes.Count - online);
+        var up = outcomes.Count(o => o.IsUp);
+        return new CycleSummary(outcomes.Count, up, outcomes.Count - up);
+    }
+
+    // Kết hợp kết quả thô với trạng thái cũ để ra trạng thái mới (có chống nhấp nháy)
+    private CheckOutcome ToOutcome(DeviceTarget target, CheckResult result)
+    {
+        var (status, failures) = StatusDecider.Decide(
+            target.CurrentStatus, 
+            target.ConsecutiveFailures,
+            result.IsUp,
+            _options.FailureThreshold
+        );
+        return new CheckOutcome(
+            target.Id, 
+            result.IsUp, 
+            result.LatencyMs, 
+            result.Error, 
+            status, 
+            failures
+        );
     }
 
     // Chỉ ghi log khi trạng thái đổi, để log không bị ngập mỗi 30s
     private void LogStatusChanges(List<DeviceTarget> targets, List<CheckOutcome> outcomes)
     {
         var byId = targets.ToDictionary(t => t.Id);
+        var threshold = Math.Max(1, _options.FailureThreshold);
 
         foreach (var o in outcomes)
         {
             var t = byId[o.DeviceId];
-            var newStatus = o.IsUp ? DeviceStatus.Online : DeviceStatus.Offline;
-            if (t.CurrentStatus == newStatus) continue;
 
-            if (newStatus == DeviceStatus.Offline)
-                _logger.LogWarning(
-                    "Thiết bị {DeviceId} {DeviceName} ({IpAddress}) chuyển {OldStatus} sang Offline: {Error}",
-                    t.Id, t.Name, t.IpAddress, t.CurrentStatus, o.Error
-                );
-            else
+            if(o.NewStatus != t.CurrentStatus)
+            {
+                if (o.NewStatus == DeviceStatus.Offline)
+                    _logger.LogWarning(
+                        "Thiết bị {DeviceId} {DeviceName} ({IpAddress}) chuyển {OldStatus} sang Offline sau {Failures} lần thất bại liên tiếp: {Error}",
+                        t.Id, t.Name, t.IpAddress, t.CurrentStatus,o.ConsecutiveFailures, o.Error
+                    );
+                else
+                    _logger.LogInformation(
+                        "Thiết bị {DeviceId} {DeviceName} ({IpAddress}) chuyển {OldStatus} sang Online ({LatencyMs} ms)",
+                        t.Id, t.Name, t.IpAddress, t.CurrentStatus, o.LatencyMs
+                    );
+            }
+            else if (o.IsUp && t.ConsecutiveFailures > 0)
+            {
                 _logger.LogInformation(
-                    "Thiết bị {DeviceId} {DeviceName} ({IpAddress}) chuyển {OldStatus} sang Online ({LatencyMs} ms)",
-                    t.Id, t.Name, t.IpAddress, t.CurrentStatus, o.LatencyMs
+                    "Thiết bị {DeviceId} {DeviceName} ({IpAddress}) phục hồi sau {Failures} lần thất bại liên tiếp, vẫn Online",
+                    t.Id, t.Name, t.IpAddress, t.ConsecutiveFailures
                 );
+            }
         }
     }
 }
