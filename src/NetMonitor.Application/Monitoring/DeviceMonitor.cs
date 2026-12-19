@@ -117,6 +117,13 @@ public class DeviceMonitor : IDeviceMonitor
                         t.Id, t.Name, t.IpAddress, t.CurrentStatus, o.LatencyMs
                     );
             }
+            else if (!o.IsUp && o.NewStatus != DeviceStatus.Offline)
+            {
+                // Đang trong giai đoạn nghi ngờ: thất bại nhưng chưa đủ ngưỡng
+                _logger.LogInformation(
+                    "Thiết bị {DeviceId} {DeviceName} ({IpAddress}) thất bại lần {Failures}/{Threshold}, chưa chuyển sang Offline: {Error}",
+                    t.Id, t.Name, t.IpAddress, o.ConsecutiveFailures, threshold, o.Error);
+            }
             else if (o.IsUp && t.ConsecutiveFailures > 0)
             {
                 _logger.LogInformation(
